@@ -14,7 +14,7 @@ import { allCameraApi } from "../../api/operador/CameraApi";
 import { toast } from "sonner";
 import { useTheme } from "../../contexts/ThemeContext";
 
-const MAX_IMAGES = 5;
+const MAX_FILES = 6;
 
 const CreateFormRegister = ({ incidenceId, onClose, onSubmit }) => {
   const pasteZoneRef = useRef(null);
@@ -56,8 +56,8 @@ const CreateFormRegister = ({ incidenceId, onClose, onSubmit }) => {
 
   const canAddImages = (newCount) => {
     const currentTotal = form.files.length + newCount;
-    if (currentTotal > MAX_IMAGES) {
-      toast.error(`Máximo ${MAX_IMAGES} imágenes por registro.`);
+    if (currentTotal > MAX_FILES) {
+      toast.error(`Máximo ${MAX_FILES} archivos por registro.`);
       return false;
     }
     return true;
@@ -109,22 +109,30 @@ const CreateFormRegister = ({ incidenceId, onClose, onSubmit }) => {
 
     selectedFiles.forEach((file) => {
       if (file.type.startsWith("image/")) {
-        if (imageCount >= 5) return;
+        if (newFiles.length >= MAX_FILES) {
+          toast.error(`Máximo ${MAX_FILES} archivos por registro.`);
+          return;
+        }
         imageCount++;
         newFiles.push(file);
       } else if (file.type.startsWith("video/")) {
         if (videoExists) return;
+        if (newFiles.length >= MAX_FILES) {
+          toast.error(`Máximo ${MAX_FILES} archivos por registro.`);
+          return;
+        }
+        videoExists = true;
 
         // Validar duración del video
         const video = document.createElement("video");
         video.preload = "metadata";
         video.onloadedmetadata = () => {
           window.URL.revokeObjectURL(video.src);
-          if (video.duration <= 60) {
+          if (video.duration <= 120 && newFiles.length < MAX_FILES) {
             newFiles.push(file);
             updateFormField("files", newFiles);
           } else {
-            toast.error("El video no debe durar más de 1 minuto.");
+            toast.error(video.duration > 120 ? "El video no debe durar más de 2 minutos." : `Máximo ${MAX_FILES} archivos por registro.`);
           }
         };
         video.src = URL.createObjectURL(file);
@@ -369,7 +377,7 @@ const CreateFormRegister = ({ incidenceId, onClose, onSubmit }) => {
               </div>
               <div className="text-center">
                 <p className={`text-sm font-medium ${isDark ? 'text-gray-200' : 'text-[#3d2f1f]'}`}>
-                  Haz clic para subir imágenes (máx. 5) o un video (máx. 1 min), o pega con <kbd>Ctrl</kbd> + <kbd>V</kbd>
+                  Haz clic para subir hasta 6 archivos, incluido un video de máximo 2 min, o pega con <kbd>Ctrl</kbd> + <kbd>V</kbd>
                 </p>
                 <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-[#a89878]'}`}>
                   Formatos permitidos: PNG, JPG, JPEG y MP4
