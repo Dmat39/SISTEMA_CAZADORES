@@ -13,6 +13,7 @@ import { CloudArrowUpIcon } from "@heroicons/react/24/outline";
 import dayjs from "dayjs";
 import { allCameraApi } from "../../api/operador/CameraApi"; // Ajusta la ruta según tu estructura
 import { useTheme } from "../../contexts/ThemeContext";
+import { toast } from "sonner";
 
 const CreateFormRegister = ({ incidenceId, onClose, onSubmit }) => {
   const [openModal, setOpenModal] = useState(true);
@@ -66,7 +67,12 @@ const CreateFormRegister = ({ incidenceId, onClose, onSubmit }) => {
   };
 
   const handleFileChange = (e) => {
-    setForm({ ...form, files: Array.from(e.target.files) });
+    const selectedFiles = Array.from(e.target.files);
+    if (selectedFiles.length > 6) {
+      toast.error("Máximo 6 archivos por registro.");
+      return;
+    }
+    setForm({ ...form, files: selectedFiles });
   };
 
   const handleCameraChange = (_, newValue) => {
@@ -299,7 +305,7 @@ const CreateFormRegister = ({ incidenceId, onClose, onSubmit }) => {
                 </div>
                 <div className="text-center">
                   <p className={`text-sm font-medium ${isDark ? 'text-gray-200' : 'text-[#3d2f1f]'}`}>
-                    Haz clic para subir imágenes
+                    Haz clic para subir hasta 6 imágenes
                   </p>
                   <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-[#a89878]'}`}>
                     PNG, JPG, JPEG hasta 10MB cada una

@@ -15,7 +15,7 @@ import ImageViewer from '../Operador/ImageViewer';
 import { toast } from 'sonner';
 import { useTheme } from '../../contexts/ThemeContext';
 
-const MAX_IMAGES = 5;
+const MAX_FILES = 6;
 
 const UpdateFormRecord = ({ isOpen, onClose, data, onSubmit }) => {
   const pasteZoneRef = useRef(null);
@@ -121,8 +121,8 @@ const UpdateFormRecord = ({ isOpen, onClose, data, onSubmit }) => {
         .filter(Boolean);
 
       const currentTotal = getCurrentImageCount() + imageFiles.length;
-      if (currentTotal > MAX_IMAGES) {
-        toast.error(`Máximo ${MAX_IMAGES} imágenes por registro.`);
+      if (currentTotal > MAX_FILES) {
+        toast.error(`Máximo ${MAX_FILES} archivos por registro.`);
         return;
       }
 
@@ -164,32 +164,36 @@ const UpdateFormRecord = ({ isOpen, onClose, data, onSubmit }) => {
     const selectedFiles = Array.from(e.target.files);
     const currentFiles = [...form.files];
 
-    let imageCount = currentFiles.filter(f => f.type.startsWith("image/")).length;
-    const videoExists = currentFiles.some(f => f.type.startsWith("video/"));
+    let videoExists = currentFiles.some(f => f.type.startsWith("video/")) ||
+      images.some(image => /\.(mp4|webm|ogg)$/i.test(image.originalName || image.path || ""));
 
     selectedFiles.forEach((file) => {
       if (file.type.startsWith("image/")) {
-        if (imageCount >= MAX_IMAGES) {
-          toast.error(`Máximo ${MAX_IMAGES} imágenes por registro.`);
+        if (images.length + currentFiles.length >= MAX_FILES) {
+          toast.error(`Máximo ${MAX_FILES} archivos por registro.`);
           return;
         }
-        imageCount++;
         currentFiles.push(file);
       } else if (file.type.startsWith("video/")) {
         if (videoExists) {
           toast.error("Solo se permite un video por registro.");
           return;
         }
+        if (images.length + currentFiles.length >= MAX_FILES) {
+          toast.error(`Máximo ${MAX_FILES} archivos por registro.`);
+          return;
+        }
+        videoExists = true;
 
         // Validar duración del video
         const video = document.createElement("video");
         video.preload = "metadata";
         video.onloadedmetadata = () => {
           window.URL.revokeObjectURL(video.src);
-          if (video.duration <= 60) {
-            updateFormField("files", [...form.files, file]);
+          if (video.duration <= 120 && images.length + currentFiles.length < MAX_FILES) {
+            updateFormField("files", [...currentFiles, file]);
           } else {
-            toast.error("El video no debe durar más de 1 minuto.");
+            toast.error(video.duration > 120 ? "El video no debe durar más de 2 minutos." : `Máximo ${MAX_FILES} archivos por registro.`);
           }
         };
         video.src = URL.createObjectURL(file);
@@ -420,7 +424,7 @@ const UpdateFormRecord = ({ isOpen, onClose, data, onSubmit }) => {
                         <CloudArrowUpIcon className={`w-10 h-10 ${isDark ? 'text-gray-300' : 'text-[#7a6a52]'}`} />
                       </div>
                       <p className={`text-sm text-center font-medium ${isDark ? 'text-gray-200' : 'text-[#3d2f1f]'}`}>
-                        Haz clic para subir imágenes (máx. 5) o un video (máx. 1 min), o pega con <kbd>Ctrl</kbd> + <kbd>V</kbd>
+                        Haz clic para subir hasta 6 archivos, incluido un video de máximo 2 min, o pega con <kbd>Ctrl</kbd> + <kbd>V</kbd>
                       </p>
                       <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-[#a89878]'}`}>
                         Formatos permitidos: PNG, JPG, JPEG y MP4
