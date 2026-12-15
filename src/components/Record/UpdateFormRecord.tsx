@@ -164,9 +164,6 @@ const UpdateFormRecord = ({ isOpen, onClose, data, onSubmit }) => {
     const selectedFiles = Array.from(e.target.files);
     const currentFiles = [...form.files];
 
-    let videoExists = currentFiles.some(f => f.type.startsWith("video/")) ||
-      images.some(image => /\.(mp4|webm|ogg)$/i.test(image.originalName || image.path || ""));
-
     selectedFiles.forEach((file) => {
       if (file.type.startsWith("image/")) {
         if (images.length + currentFiles.length >= MAX_FILES) {
@@ -175,23 +172,18 @@ const UpdateFormRecord = ({ isOpen, onClose, data, onSubmit }) => {
         }
         currentFiles.push(file);
       } else if (file.type.startsWith("video/")) {
-        if (videoExists) {
-          toast.error("Solo se permite un video por registro.");
-          return;
-        }
         if (images.length + currentFiles.length >= MAX_FILES) {
           toast.error(`Máximo ${MAX_FILES} archivos por registro.`);
           return;
         }
-        videoExists = true;
-
         // Validar duración del video
         const video = document.createElement("video");
         video.preload = "metadata";
         video.onloadedmetadata = () => {
           window.URL.revokeObjectURL(video.src);
           if (video.duration <= 120 && images.length + currentFiles.length < MAX_FILES) {
-            updateFormField("files", [...currentFiles, file]);
+            currentFiles.push(file);
+            updateFormField("files", currentFiles);
           } else {
             toast.error(video.duration > 120 ? "El video no debe durar más de 2 minutos." : `Máximo ${MAX_FILES} archivos por registro.`);
           }
@@ -200,10 +192,7 @@ const UpdateFormRecord = ({ isOpen, onClose, data, onSubmit }) => {
       }
     });
 
-    // Si no hay video, se actualiza directamente
-    if (!selectedFiles.some(f => f.type.startsWith("video/"))) {
-      updateFormField("files", currentFiles);
-    }
+    updateFormField("files", currentFiles);
   };
 
   const handleRemoveFile = (indexToRemove) => {

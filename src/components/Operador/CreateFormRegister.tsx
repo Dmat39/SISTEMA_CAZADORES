@@ -104,25 +104,18 @@ const CreateFormRegister = ({ incidenceId, onClose, onSubmit }) => {
     const selectedFiles = Array.from(e.target.files);
     const newFiles = [...form.files];
 
-    let imageCount = newFiles.filter(f => f.type.startsWith("image/")).length;
-    let videoExists = newFiles.some(f => f.type.startsWith("video/"));
-
     selectedFiles.forEach((file) => {
       if (file.type.startsWith("image/")) {
         if (newFiles.length >= MAX_FILES) {
           toast.error(`Máximo ${MAX_FILES} archivos por registro.`);
           return;
         }
-        imageCount++;
         newFiles.push(file);
       } else if (file.type.startsWith("video/")) {
-        if (videoExists) return;
         if (newFiles.length >= MAX_FILES) {
           toast.error(`Máximo ${MAX_FILES} archivos por registro.`);
           return;
         }
-        videoExists = true;
-
         // Validar duración del video
         const video = document.createElement("video");
         video.preload = "metadata";
@@ -139,10 +132,7 @@ const CreateFormRegister = ({ incidenceId, onClose, onSubmit }) => {
       }
     });
 
-    // Si no hay video, se actualiza directamente
-    if (!selectedFiles.some(f => f.type.startsWith("video/"))) {
-      updateFormField("files", newFiles);
-    }
+    updateFormField("files", newFiles);
   };
 
 
